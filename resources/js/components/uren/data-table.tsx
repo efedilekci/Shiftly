@@ -24,6 +24,17 @@ import { useId, useMemo, useState } from 'react';
 
 const currency = new Intl.NumberFormat('nl-NL', { style: 'currency', currency: 'EUR' });
 const dateFormat = new Intl.DateTimeFormat('nl-NL', { day: '2-digit', month: '2-digit', year: 'numeric' });
+
+function formatDate(value: string): string {
+    const [year, month, day] = value.split('-').map(Number);
+
+    return dateFormat.format(new Date(year, month - 1, day));
+}
+
+function formatDuration(minutes: number): string {
+    return `${Math.floor(minutes / 60)}u ${String(minutes % 60).padStart(2, '0')}m`;
+}
+
 const features = tableFeatures({
     rowSortingFeature,
     rowPaginationFeature,
@@ -36,10 +47,7 @@ const columns = helper.columns([
     helper.accessor('work_date', {
         header: 'Datum',
         sortFn: 'text',
-        cell: ({ getValue }) => {
-            const [year, month, day] = getValue().split('-').map(Number);
-            return dateFormat.format(new Date(year, month - 1, day));
-        },
+        cell: ({ getValue }) => formatDate(getValue()),
     }),
     helper.accessor('baan_name', {
         header: 'Baan',
@@ -165,17 +173,17 @@ export default function HoursDataTable({ entries, banen, today }: { entries: Hou
                         />
                     </div>
                 </div>
-                <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
                     {!invalidRange && (
-                        <p className="text-sm" role="status">
-                            Totaal:{' '}
-                            <span className="font-semibold tabular-nums">
-                                {Math.floor(totalMinutes / 60)}u {String(totalMinutes % 60).padStart(2, '0')}m
+                        <p className="flex flex-col gap-1 text-sm sm:flex-row sm:flex-wrap sm:items-center sm:gap-0" role="status">
+                            <span>
+                                Totaal:{' '}
+                                <span className="font-semibold tabular-nums">{formatDuration(totalMinutes)}</span>
                             </span>
-                            <span className="ml-3 inline-block">
+                            <span className="sm:ml-3">
                                 Verdiensten: <span className="font-semibold tabular-nums">{currency.format(totalEarningsCents / 100)}</span>
                             </span>
-                            <span className="text-muted-foreground ml-3 inline-block">
+                            <span className="text-muted-foreground sm:ml-3">
                                 {filteredEntries.length} {filteredEntries.length === 1 ? 'registratie' : 'registraties'}
                             </span>
                         </p>
@@ -210,7 +218,71 @@ export default function HoursDataTable({ entries, banen, today }: { entries: Hou
             </div>
             {!invalidRange && (
                 <>
-                    <div className="bg-card overflow-hidden rounded-xl border">
+                    <div className="space-y-3 md:hidden" aria-label="Mijn uren">
+                        {table.getRowModel().rows.length ? (
+                            table.getRowModel().rows.map((row) => {
+                                const entry = row.original;
+
+                                return (
+                                    <article key={row.id} className="border-border bg-card space-y-3 rounded-xl border p-4">
+                                        <div className="flex items-start justify-between gap-3">
+                                            <div className="min-w-0 space-y-1">
+                                                <p className="font-medium">{formatDate(entry.work_date)}</p>
+                                                <p className="text-muted-foreground truncate text-sm">{entry.baan_name}</p>
+                                            </div>
+                                            <div className="text-right">
+                                                <p className="font-medium tabular-nums">{formatDuration(entry.duration_minutes)}</p>
+                                                <p className="text-muted-foreground text-sm tabular-nums">
+                                                    {currency.format(entry.earnings_cents / 100)}
+                                                </p>
+                                            </div>
+                                        </div>
+                                        <dl className="text-muted-foreground grid grid-cols-2 gap-x-3 gap-y-2 text-sm">
+                                            <div>
+                                                <dt className="sr-only">Tijd</dt>
+                                                <dd>
+                                                    {entry.start_time}-{entry.end_time}
+                                                    {entry.end_time < entry.start_time ? ' (+1)' : ''}
+                                                </dd>
+                                            </div>
+                                            <div>
+                                                <dt className="sr-only">Pauze</dt>
+                                                <dd className="text-right">{entry.break_minutes} min pauze</dd>
+                                            </div>
+                                            {entry.is_company_entry && (
+                                                <div className="col-span-2">
+                                                    <dt className="sr-only">Status</dt>
+                                                    <dd>{entry.approval_status_label}</dd>
+                                                </div>
+                                            )}
+                                            {entry.note && (
+                                                <div className="col-span-2">
+                                                    <dt className="sr-only">Notitie</dt>
+                                                    <dd className="text-foreground [overflow-wrap:anywhere]">{entry.note}</dd>
+                                                </div>
+                                            )}
+                                        </dl>
+                                        <div className="flex flex-wrap items-center justify-end gap-2 border-t pt-3">
+                                            {entry.can_edit === false ? (
+                                                <span className="text-muted-foreground text-xs">Goedgekeurd</span>
+                                            ) : (
+                                                <>
+                                                    <HourEntryDialog entry={entry} banen={banen} today={today} />
+                                                    <DeleteHourEntryDialog entry={entry} />
+                                                </>
+                                            )}
+                                        </div>
+                                    </article>
+                                );
+                            })
+                        ) : (
+                            <p className="text-muted-foreground border-border bg-card rounded-xl border px-4 py-8 text-center text-sm">
+                                {entries.length || hasFilters ? 'Geen registraties gevonden.' : 'Je hebt nog geen uren geregistreerd.'}
+                            </p>
+                        )}
+                    </div>
+
+                    <div className="bg-card hidden overflow-hidden rounded-xl border md:block">
                         <Table aria-label="Mijn uren" className="w-full table-fixed">
                             <colgroup>
                                 <col className="w-[7.5rem]" />
@@ -296,7 +368,7 @@ export default function HoursDataTable({ entries, banen, today }: { entries: Hou
                         </Table>
                     </div>
                     {table.getPageCount() > 1 && (
-                        <div className="flex flex-wrap items-center justify-end gap-2">
+                        <div className="flex flex-wrap items-center justify-between gap-2 sm:justify-end">
                             <Button
                                 type="button"
                                 variant="outline"

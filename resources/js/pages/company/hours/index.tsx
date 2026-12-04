@@ -96,7 +96,10 @@ export default function CompanyHoursIndex({
             return;
         }
 
-        const row = document.getElementById(`company-hour-${reviewEntryId}`);
+        const preferDesktop = window.matchMedia('(min-width: 768px)').matches;
+        const row = document.getElementById(
+            preferDesktop ? `company-hour-desktop-${reviewEntryId}` : `company-hour-mobile-${reviewEntryId}`,
+        );
         row?.scrollIntoView({ behavior: 'smooth', block: 'center' });
     }, [reviewEntryId]);
 
@@ -160,7 +163,7 @@ export default function CompanyHoursIndex({
                     </p>
                 )}
 
-                <div className="flex flex-wrap gap-2" role="tablist" aria-label="Filter op status">
+                <div className="-mx-5 flex gap-2 overflow-x-auto px-5 pb-1 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0" role="tablist" aria-label="Filter op status">
                     {statusFilters.map((filter) => {
                         const active = localFilters.status === filter.value;
 
@@ -170,6 +173,7 @@ export default function CompanyHoursIndex({
                                 type="button"
                                 size="sm"
                                 variant={active ? 'default' : 'outline'}
+                                className="shrink-0"
                                 onClick={() => applyFilters({ status: filter.value })}
                                 aria-pressed={active}
                             >
@@ -241,7 +245,84 @@ export default function CompanyHoursIndex({
                     </div>
                 </form>
 
-                <div className="bg-card overflow-hidden rounded-xl border">
+                <div className="space-y-3 md:hidden" aria-label="Bedrijfsuren">
+                    {entries.length === 0 ? (
+                        <p className="text-muted-foreground border-border bg-card rounded-xl border px-4 py-8 text-center text-sm">
+                            Geen uren gevonden voor deze filter.
+                        </p>
+                    ) : (
+                        entries.map((entry) => (
+                            <article
+                                key={entry.id}
+                                id={`company-hour-mobile-${entry.id}`}
+                                className={[
+                                    'border-border bg-card space-y-3 rounded-xl border p-4',
+                                    entry.id === reviewEntryId ? 'ring-foreground/20 ring-2' : '',
+                                ].join(' ')}
+                            >
+                                <div className="flex items-start justify-between gap-3">
+                                    <div className="min-w-0 space-y-1">
+                                        <p className="font-medium">{formatDate(entry.work_date)}</p>
+                                        <p className="truncate text-sm">{entry.user_name}</p>
+                                        {entry.user_email && (
+                                            <p className="text-muted-foreground truncate text-xs">{entry.user_email}</p>
+                                        )}
+                                    </div>
+                                    <div className="shrink-0 text-right">
+                                        <p className="font-medium tabular-nums">{formatDuration(entry.duration_minutes)}</p>
+                                        <p className="text-muted-foreground text-sm tabular-nums">
+                                            {currency.format(entry.earnings_cents / 100)}
+                                        </p>
+                                    </div>
+                                </div>
+                                <dl className="text-muted-foreground grid grid-cols-2 gap-x-3 gap-y-2 text-sm">
+                                    <div>
+                                        <dt className="sr-only">Tijd</dt>
+                                        <dd>
+                                            {entry.start_time}-{entry.end_time}
+                                        </dd>
+                                    </div>
+                                    <div>
+                                        <dt className="sr-only">Status</dt>
+                                        <dd className="text-right">{entry.approval_status_label}</dd>
+                                    </div>
+                                    <div className="col-span-2">
+                                        <dt className="sr-only">Baan</dt>
+                                        <dd className="[overflow-wrap:anywhere]">{entry.baan_name}</dd>
+                                    </div>
+                                    {entry.note && (
+                                        <div className="col-span-2">
+                                            <dt className="sr-only">Notitie</dt>
+                                            <dd className="text-foreground [overflow-wrap:anywhere]">{entry.note}</dd>
+                                        </div>
+                                    )}
+                                </dl>
+                                {entry.can_review && (
+                                    <div className="flex flex-wrap items-center justify-end gap-2 border-t pt-3">
+                                        <Button
+                                            size="sm"
+                                            onClick={() =>
+                                                router.post(route('company.hours.approve', [company.slug, entry.id]), {}, {
+                                                    preserveScroll: true,
+                                                })
+                                            }
+                                        >
+                                            Goedkeuren
+                                        </Button>
+                                        <RejectHourEntryDialog
+                                            companySlug={company.slug}
+                                            entryId={entry.id}
+                                            employeeName={entry.user_name}
+                                            workDate={formatDate(entry.work_date)}
+                                        />
+                                    </div>
+                                )}
+                            </article>
+                        ))
+                    )}
+                </div>
+
+                <div className="bg-card hidden overflow-hidden rounded-xl border md:block">
                     <Table aria-label="Bedrijfsuren">
                         <TableHeader>
                             <TableRow>
@@ -265,7 +346,7 @@ export default function CompanyHoursIndex({
                                 entries.map((entry) => (
                                     <TableRow
                                         key={entry.id}
-                                        id={`company-hour-${entry.id}`}
+                                        id={`company-hour-desktop-${entry.id}`}
                                         className={entry.id === reviewEntryId ? 'bg-muted/50' : undefined}
                                     >
                                         <TableCell>{formatDate(entry.work_date)}</TableCell>

@@ -97,7 +97,58 @@ export default function CompanyMembersIndex({
                 )}
                 <InputError message={page.props.errors?.member} />
 
-                <div className="bg-card overflow-hidden rounded-xl border">
+                <div className="space-y-3 md:hidden" aria-label="Bedrijfsmedewerkers">
+                    {members.map((member) => {
+                        const canDelete =
+                            membership.can_manage_members &&
+                            member.role !== 'owner' &&
+                            member.user_id !== page.props.auth.user.id;
+
+                        return (
+                            <article key={member.id} className="border-border bg-card space-y-3 rounded-xl border p-4">
+                                <div className="space-y-1">
+                                    <p className="font-medium [overflow-wrap:anywhere]">{member.name}</p>
+                                    <p className="text-muted-foreground text-sm [overflow-wrap:anywhere]">{member.email}</p>
+                                    <p className="text-sm">{member.role_label}</p>
+                                </div>
+                                {(showWage || membership.can_view_hours) && (
+                                    <dl className="text-muted-foreground grid grid-cols-2 gap-2 text-sm">
+                                        {showWage && (
+                                            <div>
+                                                <dt>Uurloon</dt>
+                                                <dd className="text-foreground tabular-nums">{formatWage(member.hourly_wage)}</dd>
+                                            </div>
+                                        )}
+                                        {membership.can_view_hours && (
+                                            <div className={showWage ? 'text-right' : ''}>
+                                                <dt>Deze maand</dt>
+                                                <dd className="text-foreground tabular-nums">
+                                                    {member.month_minutes === null ? '-' : formatDuration(member.month_minutes)}
+                                                </dd>
+                                            </div>
+                                        )}
+                                    </dl>
+                                )}
+                                {membership.can_manage_members && (
+                                    <div className="flex flex-wrap items-center justify-end gap-2 border-t pt-3">
+                                        <Button variant="ghost" size="sm" asChild>
+                                            <Link href={route('company.members.edit', [company.slug, member.id])}>Bewerken</Link>
+                                        </Button>
+                                        {canDelete ? (
+                                            <DeleteMemberDialog
+                                                companySlug={company.slug}
+                                                memberId={member.id}
+                                                memberName={member.name}
+                                            />
+                                        ) : null}
+                                    </div>
+                                )}
+                            </article>
+                        );
+                    })}
+                </div>
+
+                <div className="bg-card hidden overflow-hidden rounded-xl border md:block">
                     <Table aria-label="Bedrijfsmedewerkers">
                         <TableHeader>
                             <TableRow>
@@ -157,7 +208,33 @@ export default function CompanyMembersIndex({
                 {membership.can_invite_members && invitations.length > 0 && (
                     <section className="space-y-3">
                         <h2 className="font-display text-xl font-semibold tracking-tight">Openstaande uitnodigingen</h2>
-                        <div className="bg-card overflow-hidden rounded-xl border">
+                        <div className="space-y-3 md:hidden" aria-label="Openstaande uitnodigingen">
+                            {invitations.map((invitation) => (
+                                <article key={invitation.id} className="border-border bg-card space-y-3 rounded-xl border p-4">
+                                    <div className="space-y-1">
+                                        <p className="font-medium [overflow-wrap:anywhere]">{invitation.email}</p>
+                                        <p className="text-sm">{invitation.role_label}</p>
+                                        <p className="text-muted-foreground text-sm">
+                                            {invitation.is_expired ? 'Verlopen' : 'In afwachting'}
+                                        </p>
+                                    </div>
+                                    <div className="flex justify-end border-t pt-3">
+                                        <Button
+                                            variant="ghost"
+                                            size="sm"
+                                            onClick={() =>
+                                                router.delete(route('company.invitations.destroy', [company.slug, invitation.id]), {
+                                                    preserveScroll: true,
+                                                })
+                                            }
+                                        >
+                                            Intrekken
+                                        </Button>
+                                    </div>
+                                </article>
+                            ))}
+                        </div>
+                        <div className="bg-card hidden overflow-hidden rounded-xl border md:block">
                             <Table aria-label="Openstaande uitnodigingen">
                                 <TableHeader>
                                     <TableRow>

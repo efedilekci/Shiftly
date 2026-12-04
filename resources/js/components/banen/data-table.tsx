@@ -69,16 +69,48 @@ export default function BanenDataTable({ banen }: { banen: Baan[] }) {
             <Input
                 aria-label="Zoek een baan"
                 placeholder="Zoek een baan..."
-                className="max-w-sm"
+                className="w-full max-w-sm"
                 value={(table.getColumn('name')?.getFilterValue() as string) ?? ''}
                 onChange={(event) => table.getColumn('name')?.setFilterValue(event.target.value)}
             />
-            <div className="bg-card overflow-hidden rounded-xl border">
-                <Table aria-label="Mijn banen" className="min-w-[26rem] table-fixed">
+
+            <div className="space-y-3 md:hidden" aria-label="Mijn banen">
+                {table.getRowModel().rows.length ? (
+                    table.getRowModel().rows.map((row) => {
+                        const baan = row.original;
+
+                        return (
+                            <article key={row.id} className="border-border bg-card space-y-3 rounded-xl border p-4">
+                                <div className="flex items-start justify-between gap-3">
+                                    <p className="min-w-0 font-medium [overflow-wrap:anywhere]">{baan.name}</p>
+                                    <p className="shrink-0 tabular-nums">{currency.format(Number(baan.hourly_wage))}</p>
+                                </div>
+                                <div className="flex flex-wrap items-center justify-end gap-2 border-t pt-3">
+                                    {baan.is_company_baan ? (
+                                        <span className="text-muted-foreground text-xs">Door bedrijf</span>
+                                    ) : (
+                                        <>
+                                            <BaanDialog baan={baan} />
+                                            <DeleteBaanDialog baan={baan} />
+                                        </>
+                                    )}
+                                </div>
+                            </article>
+                        );
+                    })
+                ) : (
+                    <p className="text-muted-foreground border-border bg-card rounded-xl border px-4 py-8 text-center text-sm">
+                        {banen.length ? 'Geen banen gevonden.' : 'Je hebt nog geen banen toegevoegd.'}
+                    </p>
+                )}
+            </div>
+
+            <div className="bg-card hidden overflow-hidden rounded-xl border md:block">
+                <Table aria-label="Mijn banen" className="w-full table-fixed">
                     <colgroup>
                         <col />
-                        <col className="w-28 sm:w-36" />
-                        <col className="w-28" />
+                        <col className="w-36" />
+                        <col className="w-32" />
                     </colgroup>
                     <TableHeader>
                         {table.getHeaderGroups().map((group) => (
@@ -148,7 +180,7 @@ export default function BanenDataTable({ banen }: { banen: Baan[] }) {
                 </Table>
             </div>
             {table.getPageCount() > 1 && (
-                <div className="flex flex-wrap items-center justify-end gap-2">
+                <div className="flex flex-wrap items-center justify-between gap-2 sm:justify-end">
                     <Button type="button" variant="outline" size="sm" disabled={!table.getCanPreviousPage()} onClick={() => table.previousPage()}>
                         Vorige
                     </Button>
