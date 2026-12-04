@@ -110,10 +110,10 @@ export default function Dashboard({
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
             <Head title="Dashboard" />
-            <div className="mx-auto w-full max-w-6xl space-y-8 px-5 py-8 sm:p-10">
-                <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-                    <div className="space-y-2">
-                        <h1 className="font-display text-3xl font-semibold tracking-tight sm:text-4xl">Welkom, {auth.user.name}.</h1>
+            <div className="mx-auto w-full max-w-6xl space-y-5 px-5 py-6 sm:space-y-8 sm:p-10">
+                <header className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between sm:gap-4">
+                    <div className="space-y-1 sm:space-y-2">
+                        <h1 className="font-display text-2xl font-semibold tracking-tight sm:text-4xl">Welkom, {auth.user.name}.</h1>
                         <p className="text-muted-foreground text-sm">Overzicht van je goedgekeurde uren</p>
                     </div>
 
@@ -157,16 +157,16 @@ export default function Dashboard({
                     </div>
                 )}
 
-                <div className="grid gap-4 md:grid-cols-4">
+                <div className="grid gap-3 sm:gap-4 md:grid-cols-4">
                     <div className="md:col-span-1">
                         <DashboardClockCard activeClock={activeClock} banen={banen} serverNow={serverNow} timezone={timezone} />
                     </div>
-                    <section aria-label={`Maandtotalen ${monthLabel}`} className="grid gap-4 sm:grid-cols-3 md:col-span-3">
+                    <section aria-label={`Maandtotalen ${monthLabel}`} className="grid grid-cols-3 gap-2 sm:gap-4 md:col-span-3">
                         {stats.map((stat) => (
                             <Card key={stat.label}>
-                                <CardHeader>
-                                    <CardDescription>{stat.label}</CardDescription>
-                                    <CardTitle className="text-2xl tabular-nums">{stat.value}</CardTitle>
+                                <CardHeader className="space-y-1 p-3 sm:p-6">
+                                    <CardDescription className="text-xs sm:text-sm">{stat.label}</CardDescription>
+                                    <CardTitle className="text-base tabular-nums sm:text-2xl">{stat.value}</CardTitle>
                                 </CardHeader>
                             </Card>
                         ))}

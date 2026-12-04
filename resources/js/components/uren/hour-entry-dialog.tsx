@@ -105,9 +105,10 @@ export default function HourEntryDialog({
                         <Pencil aria-hidden="true" />
                     </DialogTrigger>
                 ) : (
-                    <DialogTrigger render={<Button disabled={banen.length === 0} />}>
+                    <DialogTrigger render={<Button size="sm" className="shrink-0" disabled={banen.length === 0} />}>
                         <Plus aria-hidden="true" />
-                        Uren toevoegen
+                        <span className="sm:hidden">Toevoegen</span>
+                        <span className="hidden sm:inline">Uren toevoegen</span>
                     </DialogTrigger>
                 )
             ) : null}

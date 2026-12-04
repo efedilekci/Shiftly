@@ -10,7 +10,7 @@ export default function AppSidebarLayout({ children, breadcrumbs = [] }: { child
     return (
         <AppShell variant="sidebar">
             <AppSidebar />
-            <AppContent variant="sidebar" className="pb-20 md:pb-0">
+            <AppContent variant="sidebar" className="pb-[calc(5.75rem+env(safe-area-inset-bottom))] md:pb-0">
                 <AppSidebarHeader breadcrumbs={breadcrumbs} />
                 <OpenClockBanner />
                 {children}

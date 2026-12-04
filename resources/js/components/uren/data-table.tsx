@@ -19,7 +19,7 @@ import {
     tableFeatures,
     useTable,
 } from '@tanstack/react-table';
-import { ArrowDown, ArrowUp, ArrowUpDown, Download } from 'lucide-react';
+import { ArrowDown, ArrowUp, ArrowUpDown, ChevronDown, Download, SlidersHorizontal } from 'lucide-react';
 import { useId, useMemo, useState } from 'react';
 
 const currency = new Intl.NumberFormat('nl-NL', { style: 'currency', currency: 'EUR' });
@@ -114,6 +114,7 @@ const columns = helper.columns([
 export default function HoursDataTable({ entries, banen, today }: { entries: HourEntry[]; banen: Baan[]; today: string }) {
     const fieldId = useId();
     const [filters, setFilters] = useState<HourFilters>({ baanId: '', dateFrom: '', dateTo: '', search: '' });
+    const [filtersOpen, setFiltersOpen] = useState(false);
     const {
         entries: filteredEntries,
         totalMinutes,
@@ -121,11 +122,85 @@ export default function HoursDataTable({ entries, banen, today }: { entries: Hou
         invalidRange,
     } = useMemo(() => filterHourEntries(entries, filters), [entries, filters]);
     const hasFilters = Object.values(filters).some(Boolean);
+    const hasAdvancedFilters = Boolean(filters.baanId || filters.dateFrom || filters.dateTo);
     const table = useTable({ features, data: filteredEntries, columns, getRowId: (entry) => String(entry.id) });
+
+    const baanOptions = (
+        <>
+            <option value="">Alle banen</option>
+            {banen.map((baan) => (
+                <option key={baan.id} value={baan.id}>
+                    {baan.name}
+                </option>
+            ))}
+            {entries.some((entry) => entry.baan_id === null) && <option value="deleted">Verwijderde banen</option>}
+        </>
+    );
+
     return (
         <div className="space-y-4">
             <div className="space-y-3">
-                <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+                <div className="flex gap-2 md:hidden">
+                    <Input
+                        id={`${fieldId}-search-mobile`}
+                        aria-label="Zoeken"
+                        placeholder="Zoek op baan of notitie..."
+                        value={filters.search}
+                        onChange={(event) => setFilters({ ...filters, search: event.target.value })}
+                        className="min-w-0 flex-1"
+                    />
+                    <Button
+                        type="button"
+                        variant={hasAdvancedFilters || filtersOpen ? 'default' : 'outline'}
+                        size="sm"
+                        className="shrink-0"
+                        aria-expanded={filtersOpen}
+                        aria-controls={`${fieldId}-advanced-filters`}
+                        onClick={() => setFiltersOpen((open) => !open)}
+                    >
+                        <SlidersHorizontal className="size-4" aria-hidden />
+                        Filters
+                        <ChevronDown className={['size-4 transition-transform', filtersOpen ? 'rotate-180' : ''].join(' ')} aria-hidden />
+                    </Button>
+                </div>
+
+                {filtersOpen && (
+                    <div id={`${fieldId}-advanced-filters`} className="grid gap-3 md:hidden">
+                        <div className="grid gap-2">
+                            <Label htmlFor={`${fieldId}-from-mobile`}>Vanaf</Label>
+                            <Input
+                                id={`${fieldId}-from-mobile`}
+                                type="date"
+                                value={filters.dateFrom}
+                                onChange={(event) => setFilters({ ...filters, dateFrom: event.target.value })}
+                            />
+                        </div>
+                        <div className="grid gap-2">
+                            <Label htmlFor={`${fieldId}-to-mobile`}>Tot en met</Label>
+                            <Input
+                                id={`${fieldId}-to-mobile`}
+                                type="date"
+                                value={filters.dateTo}
+                                onChange={(event) => setFilters({ ...filters, dateTo: event.target.value })}
+                                aria-invalid={invalidRange}
+                                aria-describedby={invalidRange ? `${fieldId}-range-error` : undefined}
+                            />
+                        </div>
+                        <div className="grid gap-2">
+                            <Label htmlFor={`${fieldId}-job-mobile`}>Baan</Label>
+                            <select
+                                id={`${fieldId}-job-mobile`}
+                                value={filters.baanId}
+                                onChange={(event) => setFilters({ ...filters, baanId: event.target.value })}
+                                className="border-input bg-background h-10 w-full rounded-md border px-3 text-sm"
+                            >
+                                {baanOptions}
+                            </select>
+                        </div>
+                    </div>
+                )}
+
+                <div className="hidden gap-4 md:grid md:grid-cols-2 xl:grid-cols-4">
                     <div className="grid gap-2">
                         <Label htmlFor={`${fieldId}-from`}>Vanaf</Label>
                         <Input
@@ -154,13 +229,7 @@ export default function HoursDataTable({ entries, banen, today }: { entries: Hou
                             onChange={(event) => setFilters({ ...filters, baanId: event.target.value })}
                             className="border-input bg-background h-10 w-full rounded-md border px-3 text-sm"
                         >
-                            <option value="">Alle banen</option>
-                            {banen.map((baan) => (
-                                <option key={baan.id} value={baan.id}>
-                                    {baan.name}
-                                </option>
-                            ))}
-                            {entries.some((entry) => entry.baan_id === null) && <option value="deleted">Verwijderde banen</option>}
+                            {baanOptions}
                         </select>
                     </div>
                     <div className="grid gap-2">
@@ -173,18 +242,16 @@ export default function HoursDataTable({ entries, banen, today }: { entries: Hou
                         />
                     </div>
                 </div>
+
                 <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
                     {!invalidRange && (
-                        <p className="flex flex-col gap-1 text-sm sm:flex-row sm:flex-wrap sm:items-center sm:gap-0" role="status">
-                            <span>
-                                Totaal:{' '}
-                                <span className="font-semibold tabular-nums">{formatDuration(totalMinutes)}</span>
-                            </span>
-                            <span className="sm:ml-3">
-                                Verdiensten: <span className="font-semibold tabular-nums">{currency.format(totalEarningsCents / 100)}</span>
-                            </span>
-                            <span className="text-muted-foreground sm:ml-3">
-                                {filteredEntries.length} {filteredEntries.length === 1 ? 'registratie' : 'registraties'}
+                        <p className="text-sm" role="status">
+                            <span className="font-semibold tabular-nums">{formatDuration(totalMinutes)}</span>
+                            <span className="text-muted-foreground"> · </span>
+                            <span className="font-semibold tabular-nums">{currency.format(totalEarningsCents / 100)}</span>
+                            <span className="text-muted-foreground">
+                                {' '}
+                                · {filteredEntries.length} {filteredEntries.length === 1 ? 'registratie' : 'registraties'}
                             </span>
                         </p>
                     )}
@@ -197,16 +264,19 @@ export default function HoursDataTable({ entries, banen, today }: { entries: Hou
                             onClick={() => downloadHourEntriesCsv(filteredEntries)}
                         >
                             <Download className="size-4" aria-hidden />
-                            Exporteer CSV
+                            CSV
                         </Button>
                         <Button
                             type="button"
                             variant="outline"
                             size="sm"
                             disabled={!hasFilters}
-                            onClick={() => setFilters({ baanId: '', dateFrom: '', dateTo: '', search: '' })}
+                            onClick={() => {
+                                setFilters({ baanId: '', dateFrom: '', dateTo: '', search: '' });
+                                setFiltersOpen(false);
+                            }}
                         >
-                            Filters wissen
+                            Wissen
                         </Button>
                     </div>
                 </div>

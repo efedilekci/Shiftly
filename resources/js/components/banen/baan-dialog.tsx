@@ -58,9 +58,10 @@ export default function BaanDialog({ baan }: { baan?: Baan }) {
                     <Pencil aria-hidden="true" />
                 </DialogTrigger>
             ) : (
-                <DialogTrigger render={<Button />}>
+                <DialogTrigger render={<Button size="sm" className="shrink-0" />}>
                     <Plus aria-hidden="true" />
-                    Baan toevoegen
+                    <span className="sm:hidden">Toevoegen</span>
+                    <span className="hidden sm:inline">Baan toevoegen</span>
                 </DialogTrigger>
             )}
             <DialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto" initialFocus={nameInput}>
